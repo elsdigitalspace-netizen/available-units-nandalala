@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nandalala – Unit Status</title>
+<style>
+:root {
+  --bg: #f7f5f2;
+  --card: #ffffff;
+  --text: #222;
+  --muted: #777;
+  --line: #e4ded6;
+  --brand: #ed7d31;
+  --sold: #c62828;
+  --blocked: #ef8a1e;
+  --available: #2e7d32;
+  --exchange: #3d7cc9;
+  --na: #a6a6a6;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+header {
+  background: var(--brand);
+  color: #fff;
+  padding: 24px 16px;
+  text-align: center;
+}
+header h1 { margin: 0; font-size: 2rem; letter-spacing: .5px; }
+header .sub { margin: 4px 0 0; opacity: .9; }
+
+main { max-width: 1000px; margin: 0 auto; padding: 20px 16px; }
+
+/* Summary */
+.summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.stat {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--c, var(--brand));
+  border-radius: 8px;
+  padding: 12px;
+  cursor: pointer;
+}
+.stat.active { outline: 2px solid var(--c, var(--brand)); }
+.stat .num { font-size: 1.6rem; font-weight: 700; }
+.stat .lbl { font-size: .85rem; color: var(--muted); }
+
+/* Panel */
+.panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 20px;
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.controls label { font-weight: 600; }
+.controls .search-label { font-weight: 400; color: var(--muted); }
+select, input[type=search] {
+  font-size: 1rem;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #fffbea;
+}
+select { font-weight: 700; min-width: 90px; }
+input[type=search] { background: #fff; flex: 1; min-width: 160px; }
+
+.layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+@media (max-width: 720px) { .layout { grid-template-columns: 1fr; } }
+
+h2 { font-size: 1rem; margin: 0 0 10px; color: var(--muted); font-weight: 600; }
+
+/* Floor grid */
+.grid { display: flex; flex-direction: column-reverse; gap: 6px; }
+.floor { display: grid; grid-template-columns: 54px repeat(6, 1fr); gap: 6px; align-items: center; }
+.floor-label { font-size: .8rem; color: var(--muted); }
+.unit {
+  border: none;
+  border-radius: 6px;
+  padding: 10px 0;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+  background: var(--c);
+  transition: transform .1s, box-shadow .1s;
+}
+.unit:hover { transform: translateY(-2px); box-shadow: 0 3px 8px rgba(0,0,0,.15); }
+.unit.selected { outline: 3px solid #222; outline-offset: 2px; }
+.unit.dim { opacity: .2; }
+
+.legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; font-size: .8rem; }
+.legend span::before {
+  content: ""; display: inline-block; width: 10px; height: 10px;
+  border-radius: 2px; background: var(--c); margin-right: 5px;
+}
+
+/* Details card */
+.card {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 18px;
+  align-self: start;
+}
+.card .unit-no { font-size: 2.2rem; font-weight: 800; margin: 0; }
+.badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 20px;
+  color: #fff;
+  font-weight: 700;
+  font-size: .85rem;
+  background: var(--c);
+  margin: 6px 0 14px;
+}
+.card dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; margin: 0; }
+.card dt { color: var(--muted); font-size: .9rem; }
+.card dd { margin: 0; font-weight: 600; }
+.areas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+.area { background: var(--bg); border-radius: 8px; padding: 10px; text-align: center; }
+.area .v { font-size: 1.2rem; font-weight: 700; }
+.area .k { font-size: .75rem; color: var(--muted); }
+.headline {
+  background: var(--c); color: #fff; border-radius: 8px;
+  padding: 12px 14px; margin: 8px 0 16px; font-size: 1.05rem; line-height: 1.4;
+}
+.note { color: var(--muted); font-style: italic; }
+
+footer { text-align: center; color: var(--muted); font-size: .8rem; padding: 20px; }
+
+.table-wrap { margin-top: 24px; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 20px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; min-width: 640px; }
+th { background: var(--brand); color: #fff; text-align: left; padding: 8px; position: sticky; top: 0; }
+td { padding: 8px; border-bottom: 1px solid var(--line); }
+td.num, th.num { text-align: right; }
+tr { cursor: pointer; }
+tr:hover td { background: #fff7f0; }
+tr.sel td { background: #ffe9d6; }
+tr.floor-gap td { padding: 2px; background: var(--bg); cursor: default; }
+.dot { display: inline-block; padding: 2px 8px; border-radius: 10px; color: #fff; font-size: .75rem; font-weight: 700; background: var(--c); white-space: nowrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Nandalala</h1>
+  <p class="sub">Unit availability &amp; details</p>
+</header>
+
+<main>
+    <section class="summary" id="summary" aria-label="Project summary"></section>
+
+  <section class="panel">
+    <div class="controls">
+      <label for="unitSelect">Select unit</label>
+      <select id="unitSelect"></select>
+      <label for="search" class="search-label">or search name</label>
+      <input type="search" id="search" placeholder="e.g. Vidhya">
+    </div>
+    <div class="layout">
+      <div>
+        <h2>Floor plan</h2>
+        <div class="grid" id="grid"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <article class="card" id="details" aria-live="polite"></article>
+    </div>
+  </section>
+
+  <section class="table-wrap">
+    <h2>All units</h2>
+    <table>
+      <thead><tr><th>Unit</th><th>Status</th><th>Customer</th><th>Source</th><th>Remarks</th>
+        <th class="num">UDS</th><th class="num">RERA Carpet</th><th class="num">Saleable</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </section>
+  </main>
+
+<footer>Areas in sq ft · UDS = Undivided Share of land</footer>
+
+<script>
+// =====================================================================
+//  UNIT DATA  –  EDIT HERE
+//  One line per unit:  "Unit | Customer Name | Source | Remarks | UDS | RERA Carpet | Saleable"
+//  Rules:
+//    • Sold      → put "Sold" in Remarks
+//    • Blocked   → put "Blocked" in Remarks
+//    • Available → Customer Name = "To be Sold", Remarks empty
+//    • Landlord  → Remarks contains "exchanged with Land Lord"
+//    • Not available (crossed out) → just the unit number, rest empty
+// =====================================================================
+const DATA = `
+1A |  |  |  |  |  |
+1B |  |  |  |  |  |
+1C |  |  |  |  |  |
+1D |  |  |  |  |  |
+1E |  |  |  |  |  |
+1F |  |  |  |  |  |
+
+2A | Karthikeyan       |                     | Sold    | 488.8 | 1003 | 1615
+2B | To be Sold        |                     |         | 453.7 | 955  | 1499
+2C | Pon Senthil       | UVUC 10             | Blocked | 461.3 | 955  | 1525
+2D |  |  |  |  |  |
+2E | To be Sold        |                     |         | 468.1 | 980  | 1547
+2F | Jegannathan       | UVUC 10 - Newspaper | Blocked | 435.9 | 912  | 1441
+
+3A | Sankara Narayanan | UVUC 9              | Sold    | 488.8 | 1003 | 1615
+3B | To be Sold        |                     |         | 453.7 | 955  | 1499
+3C | To be Sold        |                     |         | 461.3 | 955  | 1525
+3D | Vidhya            | Website             | Sold    | 481.2 | 1035 | 1590
+3E | To be Sold        |                     |         | 468.1 | 980  | 1547
+3F | Shanmugam         | UVUC 10 - Newspaper | Blocked | 435.9 | 912  | 1441
+
+4A |  |  |  |  |  |
+4B | To be Sold        |                     |         | 453.7 | 955  | 1499
+4C |  |  |  |  |  |
+4D |  |  |  |  |  |
+4E | To be Sold        |                     |         | 468.1 | 980  | 1547
+4F |  |  |  |  |  |
+
+5A |  |  |  |  |  |
+5B | Vaishnavi                     |  | Unit to be exchanged with Land Lord | 453.7 | 955 | 1499
+5C | Hemalatha (Vaishnavi's sister) |  | Unit to be exchanged with Land Lord | 461.3 | 955 | 1525
+5D |  |  |  |  |  |
+5E |  |  |  |  |  |
+5F |  |  |  |  |  |
+`;
+// =====================================================================
+
+
+const STATUS = {
+  SOLD:      { label: "Sold",              color: "var(--sold)",      person: "Sold to" },
+  BLOCKED:   { label: "Blocked",           color: "var(--blocked)",   person: "Blocked by" },
+  AVAILABLE: { label: "To be Sold",        color: "var(--available)", person: null },
+  EXCHANGE:  { label: "Landlord Exchange", color: "var(--exchange)",  person: "Allotted to" },
+  NA:        { label: "Not Available",     color: "var(--na)",        person: null },
+};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (n, d = 0) => (n == null || n === "" || isNaN(n) ? "—" : Number(n).toLocaleString("en-IN", { minimumFractionDigits: d, maximumFractionDigits: d }));
+
+let units = [];
+let selected = null;
+let filter = null;
+
+// ---------- Status checks ----------
+function getStatus(u) {
+  const name = (u.name || "").trim().toLowerCase();
+  const rem = (u.remarks || "").trim().toLowerCase();
+  if (!name) return "NA";
+  if (rem.includes("sold")) return "SOLD";
+  if (rem.includes("block")) return "BLOCKED";
+  if (rem.includes("exch")) return "EXCHANGE";
+  if (name.replace(/\s+/g, " ") === "to be sold") return "AVAILABLE";
+  return "NA";
+}
+
+// ---------- Read embedded data ----------
+function parseData(text) {
+  const num = v => (v === "" || isNaN(v) ? null : Number(v));
+  return text.split("\n").map(l => l.trim()).filter(l => /^\d+[A-Za-z]\s*\|/.test(l)).map(l => {
+    const [unit, name = "", source = "", remarks = "", uds = "", carpet = "", saleable = ""] = l.split("|").map(s => s.trim());
+    const u = { unit: unit.toUpperCase(), name, source, remarks, uds: num(uds), carpet: num(carpet), saleable: num(saleable) };
+    u.status = getStatus(u);
+    return u;
+  });
+}
+
+// ---------- Rendering ----------
+function renderSummary() {
+  $("summary").innerHTML = Object.entries(STATUS).map(([key, s]) => {
+    const count = units.filter(u => u.status === key).length;
+    return `<div class="stat ${filter === key ? "active" : ""}" style="--c:${s.color}" data-key="${key}">
+      <div class="num">${count}</div><div class="lbl">${s.label}</div></div>`;
+  }).join("") + `<div class="stat" data-key="ALL"><div class="num">${units.length}</div><div class="lbl">Total units</div></div>`;
+  $("summary").querySelectorAll(".stat").forEach(el => el.addEventListener("click", () => {
+    const k = el.dataset.key;
+    filter = k === "ALL" || filter === k ? null : k;
+    $("search").value = "";
+    renderSummary(); renderGrid(); renderTable();
+  }));
+}
+
+const floorOf = u => u.unit.slice(0, -1);
+const isDim = (u, hl) => (filter && u.status !== filter) || (hl && !hl.includes(u.unit));
+
+function renderGrid(hl) {
+  const floors = [...new Set(units.map(floorOf))];
+  const maxCols = Math.max(...floors.map(f => units.filter(u => floorOf(u) === f).length));
+  $("grid").innerHTML = floors.map(f => {
+    const row = units.filter(u => floorOf(u) === f).map(u =>
+      `<button class="unit ${u.unit === selected ? "selected" : ""} ${isDim(u, hl) ? "dim" : ""}"
+        style="--c:${STATUS[u.status].color}" data-unit="${u.unit}"
+        title="${u.unit} – ${STATUS[u.status].label}">${u.unit}</button>`).join("");
+    return `<div class="floor" style="grid-template-columns:54px repeat(${maxCols},1fr)">
+      <span class="floor-label">Floor ${f}</span>${row}</div>`;
+  }).join("");
+  $("grid").querySelectorAll(".unit").forEach(b => b.addEventListener("click", () => select(b.dataset.unit)));
+}
+
+function renderLegend() {
+  $("legend").innerHTML = Object.values(STATUS).map(s => `<span style="--c:${s.color}">${s.label}</span>`).join("");
+}
+
+function renderDetails() {
+  const u = units.find(x => x.unit === selected);
+  if (!u) { $("details").innerHTML = ""; return; }
+  const s = STATUS[u.status];
+  let body;
+  if (u.status === "NA") {
+    body = `<p class="note">This unit is not available for sale (no details in the sheet).</p>`;
+  } else {
+    const rows = [[s.person || "Customer", s.person ? u.name : "Open for booking"],
+                  ["Source", u.source || "—"], ["Remarks", u.remarks || "—"]];
+    body = `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+      <div class="areas">
+        <div class="area"><div class="v">${fmt(u.uds, 1)}</div><div class="k">UDS (sq ft)</div></div>
+        <div class="area"><div class="v">${fmt(u.carpet)}</div><div class="k">RERA Carpet (sq ft)</div></div>
+        <div class="area"><div class="v">${fmt(u.saleable)}</div><div class="k">Saleable (sq ft)</div></div>
+      </div>`;
+  }
+  let headline;
+  if (u.status === "NA") headline = `Unit ${u.unit} is not available`;
+  else if (u.status === "AVAILABLE") headline = `${fmt(u.saleable)} sq ft saleable · <b>TO BE SOLD</b> · open for booking`;
+  else headline = `${fmt(u.saleable)} sq ft saleable · <b>${s.label.toUpperCase()}</b> · ${s.person.toLowerCase()} <b>${esc(u.name)}</b>`;
+  $("details").innerHTML = `<p class="unit-no">${u.unit}</p>
+    <div class="headline" style="--c:${s.color}">${headline}</div>${body}`;
+}
+
+function renderTable(hl) {
+  let prevFloor = null;
+  $("tbody").innerHTML = units.filter(u => !isDim(u, hl)).map(u => {
+    const s = STATUS[u.status];
+    const gap = prevFloor !== null && floorOf(u) !== prevFloor ? `<tr class="floor-gap"><td colspan="8"></td></tr>` : "";
+    prevFloor = floorOf(u);
+    const cust = u.status === "NA" ? "—" : u.status === "AVAILABLE" ? "Open" : esc(u.name);
+    return `${gap}<tr data-unit="${u.unit}" class="${u.unit === selected ? "sel" : ""}">
+      <td><strong>${u.unit}</strong></td>
+      <td><span class="dot" style="--c:${s.color}">${s.label}</span></td>
+      <td>${cust}</td><td>${esc(u.source) || "—"}</td><td>${esc(u.remarks) || "—"}</td>
+      <td class="num">${fmt(u.uds, 1)}</td><td class="num">${fmt(u.carpet)}</td><td class="num">${fmt(u.saleable)}</td></tr>`;
+  }).join("");
+  $("tbody").querySelectorAll("tr[data-unit]").forEach(tr => tr.addEventListener("click", () => {
+    select(tr.dataset.unit);
+    window.scrollTo({ top: $("summary").offsetTop, behavior: "smooth" });
+  }));
+}
+
+function currentMatches() {
+  const q = $("search").value.trim().toLowerCase();
+  if (!q) return null;
+  return units.filter(u => u.name && u.status !== "AVAILABLE" && u.name.toLowerCase().includes(q)).map(u => u.unit);
+}
+
+function select(unit) {
+  if (!units.some(u => u.unit === unit)) return;
+  selected = unit;
+  $("unitSelect").value = unit;
+  const hl = currentMatches();
+  renderGrid(hl); renderTable(hl); renderDetails();
+  // Remember unit in the address (#2F). Some viewers block this, so ignore errors.
+  try { if (location.hash !== "#" + unit) history.replaceState(null, "", "#" + unit); } catch (e) {}
+}
+
+function start(data) {
+  units = data;
+  $("unitSelect").innerHTML = units.map(u => `<option value="${u.unit}">${u.unit}</option>`).join("");
+  let fromHash = "";
+  try { fromHash = location.hash.slice(1).toUpperCase(); } catch (e) {}
+  selected = units.some(u => u.unit === fromHash) ? fromHash
+           : (units.find(u => u.status !== "NA") || units[0]).unit;
+    renderSummary(); renderLegend(); select(selected);
+}
+
+$("unitSelect").addEventListener("change", e => select(e.target.value));
+$("search").addEventListener("input", () => {
+  filter = null; renderSummary();
+  const m = currentMatches();
+  if (m && m.length === 1) select(m[0]);
+  else { renderGrid(m); renderTable(m); }
+});
+
+start(parseData(DATA));
+</script>
+</body>
+</html>
