@@ -15,7 +15,6 @@
   --sold: #c62828;
   --blocked: #ef8a1e;
   --available: #2e7d32;
-  --exchange: #3d7cc9;
   --na: #a6a6a6;
 }
 
@@ -42,21 +41,26 @@ main { max-width: 1000px; margin: 0 auto; padding: 20px 16px; }
 /* Summary */
 .summary {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-  gap: 12px;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
   margin-bottom: 20px;
 }
 .stat {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-left: 5px solid var(--c, var(--brand));
+  background: var(--c, var(--brand));
+  color: #fff;
   border-radius: 8px;
-  padding: 12px;
+  padding: 12px 6px;
+  text-align: center;
   cursor: pointer;
+  min-width: 0;
 }
-.stat.active { outline: 2px solid var(--c, var(--brand)); }
-.stat .num { font-size: 1.6rem; font-weight: 700; }
-.stat .lbl { font-size: .85rem; color: var(--muted); }
+.stat.active { outline: 3px solid #222; outline-offset: 2px; }
+.stat .num { font-size: 1.6rem; font-weight: 700; line-height: 1.1; }
+.stat .lbl { font-size: .8rem; opacity: .95; line-height: 1.2; }
+@media (max-width: 480px) {
+  .stat .num { font-size: 1.3rem; }
+  .stat .lbl { font-size: .68rem; }
+}
 
 /* Panel */
 .panel {
@@ -208,7 +212,7 @@ tr.floor-gap td { padding: 2px; background: var(--bg); cursor: default; }
 //    • Sold      → put "Sold" in Remarks
 //    • Blocked   → put "Blocked" in Remarks
 //    • Available → Customer Name = "To be Sold", Remarks empty
-//    • Landlord  → Remarks contains "exchanged with Land Lord"
+//    • Landlord exchange units also count as Sold (Remarks contains "exchanged with Land Lord")
 //    • Not available (crossed out) → just the unit number, rest empty
 // =====================================================================
 const DATA = `
@@ -254,7 +258,6 @@ const STATUS = {
   SOLD:      { label: "Sold",              color: "var(--sold)",      person: "Sold to" },
   BLOCKED:   { label: "Blocked",           color: "var(--blocked)",   person: "Blocked by" },
   AVAILABLE: { label: "To be Sold",        color: "var(--available)", person: null },
-  EXCHANGE:  { label: "Landlord Exchange", color: "var(--exchange)",  person: "Allotted to" },
   NA:        { label: "Not Available",     color: "var(--na)",        person: null },
 };
 
@@ -273,7 +276,7 @@ function getStatus(u) {
   if (!name) return "NA";
   if (rem.includes("sold")) return "SOLD";
   if (rem.includes("block")) return "BLOCKED";
-  if (rem.includes("exch")) return "EXCHANGE";
+  if (rem.includes("exch")) return "SOLD";
   if (name.replace(/\s+/g, " ") === "to be sold") return "AVAILABLE";
   return "NA";
 }
@@ -295,7 +298,7 @@ function renderSummary() {
     const count = units.filter(u => u.status === key).length;
     return `<div class="stat ${filter === key ? "active" : ""}" style="--c:${s.color}" data-key="${key}">
       <div class="num">${count}</div><div class="lbl">${s.label}</div></div>`;
-  }).join("") + `<div class="stat" data-key="ALL"><div class="num">${units.length}</div><div class="lbl">Total units</div></div>`;
+  }).join("") + `<div class="stat" style="--c:#444" data-key="ALL"><div class="num">${units.length}</div><div class="lbl">Total units</div></div>`;
   $("summary").querySelectorAll(".stat").forEach(el => el.addEventListener("click", () => {
     const k = el.dataset.key;
     filter = k === "ALL" || filter === k ? null : k;
